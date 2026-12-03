@@ -57,6 +57,8 @@ export async function POST(request: NextRequest) {
       webp: "image/webp",
       gif: "image/gif",
       avif: "image/avif",
+      heic: "image/heic",
+      heif: "image/heif",
     };
     const extFromMime: Record<string, string> = {
       "image/jpeg": "jpg",
@@ -64,6 +66,8 @@ export async function POST(request: NextRequest) {
       "image/webp": "webp",
       "image/gif": "gif",
       "image/avif": "avif",
+      "image/heic": "heic",
+      "image/heif": "heif",
     };
 
     const rawExt = (file.name.split(".").pop() || "").toLowerCase();
@@ -77,14 +81,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Unsupported image type. Upload JPG, PNG, or WEBP (not HEIC from iPhone).",
+            "صيغة الصورة غير مدعومة. ارفع JPG أو PNG أو WEBP.",
         },
         { status: 400 }
       );
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
     if (!supabaseUrl || !supabaseServiceKey) {
       return NextResponse.json({ error: "Supabase credentials missing" }, { status: 500 });
@@ -114,6 +118,12 @@ export async function POST(request: NextRequest) {
       finalContentType = "image/webp";
     } catch (sharpError) {
       console.warn("Sharp image compression fallback to original:", sharpError);
+      if (ext === "heic" || ext === "heif") {
+        return NextResponse.json(
+          { error: "صيغة HEIC مش مدعومة على السيرفر، من فضلك حول الصورة لـ JPG أو PNG." },
+          { status: 400 }
+        );
+      }
     }
 
     // Create a server-side client with the service role key
@@ -134,7 +144,12 @@ export async function POST(request: NextRequest) {
         upsert: false,
       });
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json(
+        { success: false, error: `Storage error: ${error.message}` },
+        { status: 500 }
+      );
+    }
 
     // Get public URL
     const { data: { publicUrl } } = supabase.storage
@@ -143,6 +158,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, url: publicUrl });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: `Server error: ${error?.message || String(error)}` }, { status: 500 });
   }
 }

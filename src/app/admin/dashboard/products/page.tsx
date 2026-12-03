@@ -156,12 +156,17 @@ export default function AdminProductsPage() {
     try {
       const fileToUpload = await compressProductImage(file);
       const formData = new FormData();
-      formData.append("file", fileToUpload, fileToUpload.name || "upload.jpg");
+      formData.append("file", fileToUpload, "product.jpg");
 
-      const response = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      });
+      let response: Response;
+      try {
+        response = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: formData,
+        });
+      } catch (fetchErr: any) {
+        throw new Error(`Network/Fetch error: ${fetchErr?.message || fetchErr}`);
+      }
 
       const rawText = await response.text();
       let result: any = null;
