@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { trackTikTokEvent } from "@/lib/tiktok";
 import { trackMetaEvent } from "@/lib/meta";
 import { sortProductsWithBestSellers } from "@/lib/productSorting";
-import { Plus, Check, ShoppingBag } from "lucide-react";
+import { Plus, Check, ShoppingBag, Clock } from "lucide-react";
 
 interface FrequentlyBoughtBundleProps {
   currentProduct: Product;
@@ -54,8 +54,10 @@ export default function FrequentlyBoughtBundle({
     return null;
   }
 
-  const sizes1 = currentProduct.sizes || ["S", "M", "L", "XL", "XXL"];
-  const sizes2 = secondaryProduct.sizes || ["S", "M", "L", "XL", "XXL"];
+  const rawSizes1 = currentProduct.sizes || ["S", "M", "L", "XL", "XXL"];
+  const sizes1 = rawSizes1.includes("XXXL") ? rawSizes1 : [...rawSizes1, "XXXL"];
+  const rawSizes2 = secondaryProduct.sizes || ["S", "M", "L", "XL", "XXL"];
+  const sizes2 = rawSizes2.includes("XXXL") ? rawSizes2 : [...rawSizes2, "XXXL"];
 
   const regularTotal = (currentProduct.price || 480) + (secondaryProduct.price || 480);
   const bundlePrice = 850;
@@ -243,6 +245,24 @@ export default function FrequentlyBoughtBundle({
           </div>
         </div>
       </div>
+
+      {/* XXXL Made-to-Order Notice */}
+      {(effectiveSize1 === "XXXL" || size2 === "XXXL") && (
+        <div
+          dir="rtl"
+          className="mb-4 relative overflow-hidden rounded-xl border border-amber-500/25 bg-zinc-950/70 p-3.5 animate-in fade-in duration-300"
+        >
+          <div className="flex items-start gap-2.5">
+            <Clock size={14} className="text-amber-400 mt-0.5 flex-shrink-0" />
+            <div className="text-[11px] text-zinc-300 leading-relaxed space-y-1">
+              <p className="font-semibold text-white">مقاس XXXL بيتعمل بالطلب مخصوص</p>
+              <p className="text-zinc-400">
+                ممكن يتأخر شوية في التجهيز، ومطلوب ديبوزت <span className="text-amber-400 font-bold">50 ج.م</span> لتأكيد الطلب (بيُخصم من الإجمالي).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pricing and Action CTA */}
       <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">

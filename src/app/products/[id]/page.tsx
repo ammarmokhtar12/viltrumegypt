@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import ProductImage from "@/components/products/ProductImage";
-import { ShoppingBag, Check, Minus, Plus, ArrowLeft, Truck, ShieldCheck, Heart, Zap, RefreshCw } from "lucide-react";
+import { ShoppingBag, Check, Minus, Plus, ArrowLeft, Truck, ShieldCheck, Heart, Zap, RefreshCw, Clock } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { Product } from "@/types";
 import { formatPrice } from "@/lib/utils";
@@ -158,7 +158,7 @@ export default function ProductDetailPage() {
       return;
     }
     const stock = inventory[selectedSize];
-    if (stock !== undefined && stock <= 0) {
+    if (selectedSize !== "XXXL" && stock !== undefined && stock <= 0) {
       toast.error("المقاس المحدد نفذت كميته");
       return;
     }
@@ -198,11 +198,11 @@ export default function ProductDetailPage() {
 
     // Validate stock quantity before adding
     const stock = inventory[selectedSize];
-    if (stock !== undefined && stock <= 0) {
+    if (selectedSize !== "XXXL" && stock !== undefined && stock <= 0) {
       toast.error("المقاس المحدد نفذت كميته");
       return;
     }
-    if (stock !== undefined && quantity > stock) {
+    if (selectedSize !== "XXXL" && stock !== undefined && quantity > stock) {
       toast.error(`المتاح فقط ${stock} قطع، يرجى تقليل الكمية.`);
       return;
     }
@@ -321,7 +321,8 @@ export default function ProductDetailPage() {
     );
   }
 
-  const availableSizes = product.title === "Thragg Edition" ? ["L", "XL", "XXL"] : (product.sizes || ["S", "M", "L", "XL", "XXL"]);
+  const baseSizes = product.title === "Thragg Edition" ? ["L", "XL", "XXL"] : (product.sizes || ["S", "M", "L", "XL", "XXL"]);
+  const availableSizes = baseSizes.includes("XXXL") ? baseSizes : [...baseSizes, "XXXL"];
   const originalPrice = product.price === 480 ? 600 : Math.round(product.price * 1.25);
 
   return (
@@ -518,7 +519,11 @@ export default function ProductDetailPage() {
                               Select Fit
                             </label>
                             {/* Stock Level Warning Notice */}
-                            {selectedSize && inventory[selectedSize] !== undefined && (
+                            {selectedSize && selectedSize === "XXXL" ? (
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400/90">
+                                Special Order · تفصيل بالطلب
+                              </div>
+                            ) : selectedSize && inventory[selectedSize] !== undefined && (
                               <div className="text-[10px] font-bold uppercase tracking-wider">
                                 {inventory[selectedSize] > 0 ? (
                                   inventory[selectedSize] <= 3 ? (
@@ -544,7 +549,7 @@ export default function ProductDetailPage() {
                        </div>
                       <div className="flex flex-wrap gap-2.5">
                         {availableSizes.map((size) => {
-                          const isOutOfStock = inventory[size] !== undefined && inventory[size] <= 0;
+                          const isOutOfStock = size !== "XXXL" && inventory[size] !== undefined && inventory[size] <= 0;
                           return (
                             <button
                               key={size}
@@ -566,6 +571,41 @@ export default function ProductDetailPage() {
                           );
                         })}
                       </div>
+
+                      {selectedSize === "XXXL" && (
+                        <div
+                          dir="rtl"
+                          className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-zinc-900/90 p-4 sm:p-5 shadow-lg shadow-black/30 animate-in fade-in slide-in-from-top-2 duration-300"
+                        >
+                          <div className="absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-l from-transparent via-amber-400/50 to-transparent" />
+                          <div className="flex items-start gap-3">
+                            <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                              <Clock size={15} />
+                            </div>
+                            <div className="space-y-2 flex-1">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <p className="text-xs sm:text-sm font-bold text-white">
+                                  مقاس XXXL بيتعمل بالطلب مخصوص
+                                </p>
+                                <span className="text-[10px] font-semibold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+                                  Made to Order
+                                </span>
+                              </div>
+                              <p className="text-[11px] sm:text-xs text-zinc-400 leading-relaxed">
+                                المقاس ده بيتفصّل مخصوص ليك، فعشان كده ممكن يتأخر شوية في التجهيز عن المقاسات الجاهزة.
+                              </p>
+                              <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                                <span className="text-[11px] sm:text-xs text-zinc-300 font-medium">
+                                  مطلوب ديبوزت لتأكيد الطلب (بيُخصم من الإجمالي)
+                                </span>
+                                <span className="text-xs sm:text-sm font-bold text-amber-400 shrink-0">
+                                  50 ج.م
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Configuration: Quantity */}
@@ -586,10 +626,10 @@ export default function ProductDetailPage() {
                         </span>
                         <button
                           onClick={() => {
-                            const maxStock = selectedSize && inventory[selectedSize] !== undefined ? inventory[selectedSize] : Infinity;
+                            const maxStock = selectedSize && selectedSize !== "XXXL" && inventory[selectedSize] !== undefined ? inventory[selectedSize] : Infinity;
                             setQuantity(Math.min(quantity + 1, maxStock));
                           }}
-                          disabled={selectedSize ? (inventory[selectedSize] !== undefined && quantity >= inventory[selectedSize]) : false}
+                          disabled={selectedSize && selectedSize !== "XXXL" ? (inventory[selectedSize] !== undefined && quantity >= inventory[selectedSize]) : false}
                           className="flex h-12 w-12 items-center justify-center text-muted transition-colors hover:text-foreground hover:bg-background rounded-lg disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
                           aria-label="Increase quantity"
                         >

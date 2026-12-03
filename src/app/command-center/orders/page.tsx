@@ -40,7 +40,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
 
 const STATUS_FLOW = ["pending", "confirmed", "shipped", "delivered", "returned"];
 
-const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL"];
+const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "2XL", "3XL"];
 
 function sortBySizeOrder(a: { size: string }, b: { size: string }) {
   const ai = SIZE_ORDER.indexOf(a.size.toUpperCase());

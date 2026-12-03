@@ -6,7 +6,7 @@ import { sortProductsWithBestSellers, isBestSeller } from "@/lib/productSorting"
 
 import { useState, useEffect } from "react";
 import ProductImage from "@/components/products/ProductImage";
-import { Check, Plus, ShoppingBag, AlertCircle, RefreshCw, X } from "lucide-react";
+import { Check, Plus, ShoppingBag, AlertCircle, RefreshCw, X, Clock } from "lucide-react";
 import { Product, CartItem } from "@/types";
 import { formatPrice } from "@/lib/utils";
 import { useCartStore } from "@/store/cart";
@@ -286,30 +286,42 @@ export default function BundleBuilder({ limitedOfferProduct, onCartOpen }: Bundl
                       <div className="space-y-1.5">
                         <span className="text-[9px] font-bold uppercase tracking-widest text-muted block">Select Size:</span>
                         <div className="flex flex-wrap gap-1.5">
-                          {slot.product.sizes?.map((sz) => {
-                            const availableStock = getAvailableStock(slot.product!.id, sz, index);
-                            const isOutOfStock = availableStock <= 0;
-                            return (
-                              <button
-                                key={sz}
-                                disabled={isOutOfStock}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSelectSize(index, sz);
-                                }}
-                                className={`text-[10px] font-bold px-2.5 py-1.5 rounded-lg border transition-all ${
-                                  slot.size === sz
-                                    ? "bg-accent text-white border-accent shadow-sm"
-                                    : isOutOfStock
-                                    ? "bg-surface border-border-light text-muted/30 cursor-not-allowed line-through"
-                                    : "bg-surface border-border-light hover:border-secondary"
-                                }`}
-                              >
-                                {sz}
-                              </button>
-                            );
-                          })}
+                          {(() => {
+                            const rawSizes = slot.product.sizes || ["S", "M", "L", "XL", "XXL"];
+                            const slotSizes = rawSizes.includes("XXXL") ? rawSizes : [...rawSizes, "XXXL"];
+                            return slotSizes.map((sz) => {
+                              const availableStock = getAvailableStock(slot.product!.id, sz, index);
+                              const isOutOfStock = sz !== "XXXL" && availableStock <= 0;
+                              return (
+                                <button
+                                  key={sz}
+                                  disabled={isOutOfStock}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSelectSize(index, sz);
+                                  }}
+                                  className={`text-[10px] font-bold px-2.5 py-1.5 rounded-lg border transition-all ${
+                                    slot.size === sz
+                                      ? "bg-accent text-white border-accent shadow-sm"
+                                      : isOutOfStock
+                                      ? "bg-surface border-border-light text-muted/30 cursor-not-allowed line-through"
+                                      : "bg-surface border-border-light hover:border-secondary"
+                                  }`}
+                                >
+                                  {sz}
+                                </button>
+                              );
+                            });
+                          })()}
                         </div>
+                        {slot.size === "XXXL" && (
+                          <div dir="rtl" className="mt-2 rounded-xl border border-amber-500/25 bg-zinc-900/90 p-2.5 flex items-start gap-2">
+                            <Clock size={12} className="text-amber-400 mt-0.5 flex-shrink-0" />
+                            <p className="text-[10px] text-zinc-300 leading-relaxed">
+                              مقاس <span className="font-bold text-white">XXXL</span> بيتعمل بالطلب (ممكن يتأخر شوية) ومحتاج ديبوزت <span className="font-bold text-amber-400">50 ج.م</span>.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
