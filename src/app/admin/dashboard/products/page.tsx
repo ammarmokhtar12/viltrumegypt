@@ -91,19 +91,93 @@ export default function AdminProductsPage() {
     setShowForm(true);
   };
 
+  const compressProductImage = (file: File): Promise<File> => {
+    return new Promise((resolve) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const MAX_DIM = 1600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_DIM) {
+              height = Math.round((height * MAX_DIM) / width);
+              width = MAX_DIM;
+            }
+          } else if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            return resolve(file);
+          }
+
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(objectUrl);
+              if (blob) {
+                resolve(
+                  new File([blob], `product_${Date.now()}.jpg`, {
+                    type: "image/jpeg",
+                    lastModified: Date.now(),
+                  })
+                );
+              } else {
+                resolve(file);
+              }
+            },
+            "image/jpeg",
+            0.88
+          );
+        } catch {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  };
+
   const handleFileUpload = async (file: File, type: 'main' | 'gallery') => {
     setUploading(true);
     try {
+      const fileToUpload = await compressProductImage(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", fileToUpload, fileToUpload.name || "upload.jpg");
 
       const response = await fetch("/api/admin/upload", {
         method: "POST",
         body: formData,
       });
 
-      const result = await response.json();
-      if (!result.success) throw new Error(result.error || "Failed to upload file");
+      const rawText = await response.text();
+      let result: any = null;
+      try {
+        result = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          response.status === 413
+            ? "الصورة حجمها كبير جداً، جرب صورة أصغر."
+            : `Upload failed (${response.status}): ${rawText.slice(0, 120)}`
+        );
+      }
+
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error || `Failed to upload file (${response.status})`);
+      }
 
       const publicUrl = result.url;
 
@@ -544,7 +618,7 @@ export default function AdminProductsPage() {
                        </div>
                        <p className="text-[10px] font-bold text-muted uppercase tracking-widest">Global Sizes</p>
                        <div className="flex flex-wrap gap-2">
-                         {["S", "M", "L", "XL", "XXL"].map((size) => (
+                         {["S", "M", "L", "XL", "XXL", "XXXL"].map((size) => (
                            <button
                              key={size}
                              type="button"
@@ -587,6 +661,7 @@ export default function AdminProductsPage() {
                    onChange={(e) => {
                      const file = e.target.files?.[0];
                      if (file) handleFileUpload(file, 'main');
+                     e.target.value = "";
                    }}
                    className="hidden"
                  />
