@@ -162,10 +162,11 @@ export default function ProductDetailPage() {
       toast.error("المقاس المحدد نفذت كميته");
       return;
     }
+    const unitPrice = product.price + (selectedSize === "XXXL" ? 50 : 0);
     addItem({
       product_id: product.id,
       title: product.title,
-      price: product.price,
+      price: unitPrice,
       size: selectedSize,
       quantity,
       image_url: product.image_url,
@@ -177,9 +178,9 @@ export default function ProductDetailPage() {
         content_type: "product",
         content_name: product.title,
         quantity,
-        price: product.price,
+        price: unitPrice,
       }],
-      value: product.price * quantity,
+      value: unitPrice * quantity,
       currency: "EGP",
     });
     router.push("/checkout");
@@ -206,10 +207,11 @@ export default function ProductDetailPage() {
       toast.error(`المتاح فقط ${stock} قطع، يرجى تقليل الكمية.`);
       return;
     }
+    const unitPrice = product.price + (selectedSize === "XXXL" ? 50 : 0);
     addItem({
       product_id: product.id,
       title: product.title,
-      price: product.price,
+      price: unitPrice,
       size: selectedSize,
       quantity,
       image_url: product.image_url,
@@ -323,7 +325,9 @@ export default function ProductDetailPage() {
 
   const baseSizes = product.title === "Thragg Edition" ? ["L", "XL", "XXL"] : (product.sizes || ["S", "M", "L", "XL", "XXL"]);
   const availableSizes = baseSizes.includes("XXXL") ? baseSizes : [...baseSizes, "XXXL"];
-  const originalPrice = product.price === 480 ? 600 : Math.round(product.price * 1.25);
+  const xxxlFee = selectedSize === "XXXL" ? 50 : 0;
+  const unitPrice = product.price + xxxlFee;
+  const originalPrice = (product.price === 480 ? 600 : Math.round(product.price * 1.25)) + xxxlFee;
 
   return (
     <>
@@ -475,13 +479,18 @@ export default function ProductDetailPage() {
                           {product.title}
                         </h1>
                       </div>
-                      <div className="flex items-baseline gap-3">
+                      <div className="flex items-baseline gap-3 flex-wrap">
                         <span className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                          {formatPrice(product.price)}
+                          {formatPrice(unitPrice)}
                         </span>
                         <span className="text-base sm:text-lg text-muted line-through">
                           {formatPrice(originalPrice)}
                         </span>
+                        {xxxlFee > 0 && (
+                          <span className="text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+                            +{xxxlFee} EGP رسوم ديزاينر XXXL
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -596,10 +605,10 @@ export default function ProductDetailPage() {
                               </p>
                               <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2">
                                 <span className="text-[11px] sm:text-xs text-zinc-300 font-medium">
-                                  مطلوب ديبوزت لتأكيد الطلب (بيُخصم من الإجمالي)
+                                  رسوم ديزاينر إضافية لمقاس XXXL (لكل تيشرت)
                                 </span>
                                 <span className="text-xs sm:text-sm font-bold text-amber-400 shrink-0">
-                                  50 ج.م
+                                  +50 ج.م
                                 </span>
                               </div>
                             </div>
@@ -759,7 +768,7 @@ export default function ProductDetailPage() {
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white truncate leading-tight">{product.title}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs font-bold text-white">{formatPrice(product.price)}</span>
+                  <span className="text-xs font-bold text-white">{formatPrice(unitPrice)}</span>
                   {selectedSize ? (
                     <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
                       {selectedSize}

@@ -145,8 +145,10 @@ export default function BundleBuilder({ limitedOfferProduct, onCartOpen }: Bundl
   const isBundleComplete = slots.every((s) => s.product && s.size);
 
   // Core Pricing Logic
-  const bundlePrice = 850;
-  const originalPriceSum = slots.reduce((sum, s) => sum + (s.product?.price || 480), 0);
+  const xxxlCount = slots.filter((s) => s.size === "XXXL").length;
+  const xxxlFee = xxxlCount * 50;
+  const bundlePrice = 850 + xxxlFee;
+  const originalPriceSum = slots.reduce((sum, s) => sum + (s.product?.price || 480) + (s.size === "XXXL" ? 50 : 0), 0);
   const discountAmount = Math.max(0, originalPriceSum - bundlePrice);
 
   const handleAddToCart = () => {
@@ -318,7 +320,7 @@ export default function BundleBuilder({ limitedOfferProduct, onCartOpen }: Bundl
                           <div dir="rtl" className="mt-2 rounded-xl border border-amber-500/25 bg-zinc-900/90 p-2.5 flex items-start gap-2">
                             <Clock size={12} className="text-amber-400 mt-0.5 flex-shrink-0" />
                             <p className="text-[10px] text-zinc-300 leading-relaxed">
-                              مقاس <span className="font-bold text-white">XXXL</span> بيتعمل بالطلب (ممكن يتأخر شوية) ومحتاج ديبوزت <span className="font-bold text-amber-400">50 ج.م</span>.
+                              مقاس <span className="font-bold text-white">XXXL</span> بيتعمل بالطلب (ممكن يتأخر شوية) وبيزيد <span className="font-bold text-amber-400">+50 ج.م</span> رسوم ديزاينر للتيشرت (100 ج.م للقطعتين).
                             </p>
                           </div>
                         )}

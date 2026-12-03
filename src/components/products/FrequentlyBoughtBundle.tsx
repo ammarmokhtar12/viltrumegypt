@@ -59,8 +59,10 @@ export default function FrequentlyBoughtBundle({
   const rawSizes2 = secondaryProduct.sizes || ["S", "M", "L", "XL", "XXL"];
   const sizes2 = rawSizes2.includes("XXXL") ? rawSizes2 : [...rawSizes2, "XXXL"];
 
-  const regularTotal = (currentProduct.price || 480) + (secondaryProduct.price || 480);
-  const bundlePrice = 850;
+  const xxxlCount = (effectiveSize1 === "XXXL" ? 1 : 0) + (size2 === "XXXL" ? 1 : 0);
+  const xxxlFee = xxxlCount * 50;
+  const regularTotal = (currentProduct.price || 480) + (secondaryProduct.price || 480) + xxxlFee;
+  const bundlePrice = 850 + xxxlFee;
   const savings = Math.max(0, regularTotal - bundlePrice);
 
   const handleAddBundle = () => {
@@ -97,7 +99,7 @@ export default function FrequentlyBoughtBundle({
     const label = "Viltrum 2-Shirt Bundle";
     addBundle(bundleItems, bundlePrice, label);
 
-    toast.success("تمت إضافة عرض الـ 2 تيشرت بـ 850 ج بنجاح! 🎉", {
+    toast.success(`تمت إضافة عرض الـ 2 تيشرت بـ ${bundlePrice} ج بنجاح! 🎉`, {
       description: `وفرت ${savings} جنيه مصري`,
     });
 
@@ -255,9 +257,9 @@ export default function FrequentlyBoughtBundle({
           <div className="flex items-start gap-2.5">
             <Clock size={14} className="text-amber-400 mt-0.5 flex-shrink-0" />
             <div className="text-[11px] text-zinc-300 leading-relaxed space-y-1">
-              <p className="font-semibold text-white">مقاس XXXL بيتعمل بالطلب مخصوص</p>
+              <p className="font-semibold text-white">مقاس XXXL بيتعمل بالطلب وممكن يتأخر شوية</p>
               <p className="text-zinc-400">
-                ممكن يتأخر شوية في التجهيز، ومطلوب ديبوزت <span className="text-amber-400 font-bold">50 ج.م</span> لتأكيد الطلب (بيُخصم من الإجمالي).
+                بيزيد <span className="text-amber-400 font-bold">+50 ج.م</span> رسوم ديزاينر لكل تيشرت XXXL (ولو التيشرتين XXXL بيزيد <span className="text-amber-400 font-bold">100 ج.م</span>).
               </p>
             </div>
           </div>
@@ -267,9 +269,11 @@ export default function FrequentlyBoughtBundle({
       {/* Pricing and Action CTA */}
       <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="text-center sm:text-left">
-          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">سعر العرض للقطعتين</p>
+          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+            سعر العرض للقطعتين {xxxlFee > 0 ? `(شامل +${xxxlFee} ج رسوم XXXL)` : ""}
+          </p>
           <div className="flex items-baseline justify-center sm:justify-start gap-2.5 mt-0.5">
-            <span className="text-2xl sm:text-3xl font-bold text-white">850 EGP</span>
+            <span className="text-2xl sm:text-3xl font-bold text-white">{bundlePrice} EGP</span>
             <span className="text-sm font-bold text-zinc-500 line-through">{formatPrice(regularTotal)}</span>
           </div>
         </div>
@@ -280,7 +284,7 @@ export default function FrequentlyBoughtBundle({
           className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-zinc-100 text-zinc-900 font-semibold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
         >
           <ShoppingBag size={16} />
-          <span>أضف العرض للكارت (2 بـ 850 ج)</span>
+          <span>أضف العرض للكارت (2 بـ {bundlePrice} ج)</span>
         </button>
       </div>
     </div>
