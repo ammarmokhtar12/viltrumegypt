@@ -222,8 +222,8 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
           {/* Footer */}
           {cartItems.length > 0 && (() => {
             const FREE_SHIPPING_THRESHOLD = 1000;
-            const BUNDLE_PRICE = 850;
-            const BUNDLE_SAVE = 150;
+            const BUNDLE_PRICE = 950;
+            const BUNDLE_SAVE = 110;
 
             const singleItems = cartItems.filter((i) => !i.bundle_id);
             const hasSingleItem = singleItems.length === 1;

@@ -58,7 +58,7 @@ export default function Navbar({ onCartOpen }: NavbarProps) {
             <span className="flex items-center gap-3">
               <span className="text-white/60 tracking-wider">Bundle Deal</span>
               <span className="text-muted/40">·</span>
-              <span className="font-semibold text-white/80 tracking-wider">2 T-Shirts for 850 EGP</span>
+              <span className="font-semibold text-white/80 tracking-wider">2 T-Shirts for 950 EGP</span>
               <span className="text-muted/40">·</span>
               <span className="text-emerald-400/80 font-semibold">Save 110 EGP</span>
             </span>
@@ -82,7 +82,7 @@ export default function Navbar({ onCartOpen }: NavbarProps) {
             <span className="flex items-center gap-3">
               <span className="text-white/60 tracking-wider">Bundle Deal</span>
               <span className="text-muted/40">·</span>
-              <span className="font-semibold text-white/80 tracking-wider">2 T-Shirts for 850 EGP</span>
+              <span className="font-semibold text-white/80 tracking-wider">2 T-Shirts for 950 EGP</span>
               <span className="text-muted/40">·</span>
               <span className="text-emerald-400/80 font-semibold">Save 110 EGP</span>
             </span>

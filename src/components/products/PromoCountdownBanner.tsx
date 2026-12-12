@@ -43,14 +43,14 @@ export default function PromoCountdownBanner({ products }: PromoCountdownBannerP
               <div className="flex items-center gap-6">
                 <div className="text-center">
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">سعر القطعة</p>
-                  <p className="text-2xl font-extrabold text-white">480 <span className="text-sm text-zinc-400">EGP</span></p>
+                  <p className="text-2xl font-extrabold text-white">530 <span className="text-sm text-zinc-400">EGP</span></p>
                 </div>
 
                 <div className="w-px h-12 bg-zinc-700" />
 
                 <div className="text-center">
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c41e3a] mb-1">سعر الباندل</p>
-                  <p className="text-3xl font-extrabold text-white">850 <span className="text-sm text-zinc-400">EGP</span></p>
+                  <p className="text-3xl font-extrabold text-white">950 <span className="text-sm text-zinc-400">EGP</span></p>
                 </div>
               </div>
 

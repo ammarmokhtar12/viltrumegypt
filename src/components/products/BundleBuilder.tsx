@@ -147,7 +147,7 @@ export default function BundleBuilder({ limitedOfferProduct, onCartOpen }: Bundl
   // Core Pricing Logic
   const xxxlCount = slots.filter((s) => s.size === "XXXL").length;
   const xxxlFee = xxxlCount * 50;
-  const bundlePrice = 850 + xxxlFee;
+  const bundlePrice = 950 + xxxlFee;
   const originalPriceSum = slots.reduce((sum, s) => sum + (s.product?.price || 480) + (s.size === "XXXL" ? 50 : 0), 0);
   const discountAmount = Math.max(0, originalPriceSum - bundlePrice);
 
@@ -229,8 +229,8 @@ export default function BundleBuilder({ limitedOfferProduct, onCartOpen }: Bundl
       {/* Bundle Offer */}
       <div className="bg-surface border border-accent/20 rounded-2xl p-6 text-center space-y-3">
         <span className="inline-block text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full uppercase tracking-wider">Bundle Offer</span>
-        <h3 className="text-xl font-display font-bold text-foreground">اختار أي 2 تيشرت بـ 850 EGP</h3>
-        <p className="text-xs text-secondary">بدل ما تدفع 960 EGP — وفر 110 EGP</p>
+        <h3 className="text-xl font-display font-bold text-foreground">اختار أي 2 تيشرت بـ 950 EGP</h3>
+        <p className="text-xs text-secondary">بدل ما تدفع 1,060 EGP — وفر 110 EGP</p>
       </div>
 
       {/* Slots Selection */}

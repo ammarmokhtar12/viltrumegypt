@@ -62,7 +62,7 @@ export default function FrequentlyBoughtBundle({
   const xxxlCount = (effectiveSize1 === "XXXL" ? 1 : 0) + (size2 === "XXXL" ? 1 : 0);
   const xxxlFee = xxxlCount * 50;
   const regularTotal = (currentProduct.price || 480) + (secondaryProduct.price || 480) + xxxlFee;
-  const bundlePrice = 850 + xxxlFee;
+  const bundlePrice = 950 + xxxlFee;
   const savings = Math.max(0, regularTotal - bundlePrice);
 
   const handleAddBundle = () => {
@@ -138,7 +138,7 @@ export default function FrequentlyBoughtBundle({
       {/* Top Banner Tag */}
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <span className="text-[10px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wide">
-          عرض خاص — 2 بـ 850 ج
+          عرض خاص — 2 بـ 950 ج
         </span>
         <span className="text-[10px] sm:text-xs font-medium text-emerald-400">
           وفر {savings} ج.م
@@ -146,10 +146,10 @@ export default function FrequentlyBoughtBundle({
       </div>
 
       <h3 className="text-base sm:text-lg font-bold text-white mb-1">
-        اشتري 2 تيشرت بـ 850 ج فقط
+        اشتري 2 تيشرت بـ 950 ج فقط
       </h3>
       <p className="text-xs text-zinc-400 mb-5 leading-relaxed">
-        وفر 110 جنيه عند إضافة تيشرت آخر — اختار أي تيشرت تاني ومقاسك وهيضافوا كباندل بـ 850 ج بدلاً من {formatPrice(regularTotal)}:
+        وفر {savings} جنيه عند إضافة تيشرت آخر — اختار أي تيشرت تاني ومقاسك وهيضافوا كباندل بـ 950 ج بدلاً من {formatPrice(regularTotal)}:
       </p>
 
       {/* Product Pair Cards */}
