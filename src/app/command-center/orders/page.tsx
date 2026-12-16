@@ -1064,10 +1064,15 @@ ${waybill ? `📦 *رقم البوليصة:* ${waybill}\n` : ""}📍 *العنو
                 }
               }
 
+              const hasXXXL = Array.isArray(order.items) && order.items.some((it: any) => {
+                const s = String(it?.size || "").toUpperCase();
+                return s === "XXXL" || s === "3XL";
+              });
+
               return (
                 <React.Fragment key={order.id}>
                   {dateHeader}
-                  <div className={`bg-zinc-900/60 border rounded-2xl overflow-hidden ${selectedForShip.has(order.id) ? "border-purple-500/40" : "border-zinc-800/60"}`}>
+                  <div className={`bg-zinc-900/60 border rounded-2xl overflow-hidden ${selectedForShip.has(order.id) ? "border-purple-500/40" : hasXXXL ? "border-amber-500/40 bg-amber-500/[0.03]" : "border-zinc-800/60"}`}>
                 <div
                   className="flex items-center gap-4 p-4 sm:p-5 cursor-pointer hover:bg-zinc-800/20 transition-colors"
                   onClick={() => setExpandedOrder(isExpanded ? null : order.id)}
@@ -1099,6 +1104,11 @@ ${waybill ? `📦 *رقم البوليصة:* ${waybill}\n` : ""}📍 *العنو
                         <span className="px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">Paid</span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider text-red-400 bg-red-500/10 border border-red-500/20">Unpaid</span>
+                      )}
+                      {hasXXXL && (
+                        <span className="px-2 py-0.5 rounded-lg text-[9px] font-bold tracking-wider border text-amber-300 bg-amber-500/15 border-amber-500/30">
+                          XXXL · بالطلب
+                        </span>
                       )}
                     </div>
                     <p className="text-xs text-zinc-500 truncate">

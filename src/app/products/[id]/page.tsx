@@ -327,13 +327,18 @@ export default function ProductDetailPage() {
   const availableSizes = baseSizes.includes("XXXL") ? baseSizes : [...baseSizes, "XXXL"];
   const xxxlFee = selectedSize === "XXXL" ? 50 : 0;
   const unitPrice = product.price + xxxlFee;
-  const originalPrice = (product.price === 480 ? 600 : Math.round(product.price * 1.25)) + xxxlFee;
+  const baseOriginal = product.price === 480 ? 600 : product.price === 530 ? 650 : Math.round((product.price * 1.25) / 10) * 10;
+  const originalPrice = baseOriginal + xxxlFee;
 
   return (
     <>
       <Navbar onCartOpen={() => setCartOpen(true)} />
       <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
-      <SizeGuideModal isOpen={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
+      <SizeGuideModal
+        isOpen={sizeGuideOpen}
+        onClose={() => setSizeGuideOpen(false)}
+        onSelectSize={(sz) => setSelectedSize(sz)}
+      />
 
       <main className="min-h-screen bg-background pt-32 sm:pt-44">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8">

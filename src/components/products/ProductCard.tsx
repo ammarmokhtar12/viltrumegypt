@@ -20,7 +20,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const timeLeft = useCountdown();
   const [imageLoaded, setImageLoaded] = useState(false);
   const hasImage = Boolean(product.image_url);
-  const originalPrice = product.price === 480 ? 600 : Math.round(product.price * 1.25);
+  const originalPrice = product.price === 480 ? 600 : product.price === 530 ? 650 : Math.round((product.price * 1.25) / 10) * 10;
   const discountPercentage = originalPrice > product.price ? Math.round(((originalPrice - product.price) / originalPrice) * 100) : 0;
   const isPromo = product.title.toUpperCase() === "LIMITED OFFER";
   const bestSeller = isBestSeller(product.title);

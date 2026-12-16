@@ -11,9 +11,10 @@ import { useGSAP } from "@gsap/react";
 interface SizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSelectSize?: (size: string) => void;
 }
 
-export default function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
+export default function SizeGuideModal({ isOpen, onClose, onSelectSize }: SizeGuideModalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -141,7 +142,16 @@ export default function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps)
 
           {/* Content Body */}
           <div ref={contentRef} className="p-8">
-            <SizeRecommender />
+            <SizeRecommender
+              onSelectSize={
+                onSelectSize
+                  ? (sz) => {
+                      onSelectSize(sz);
+                      onClose();
+                    }
+                  : undefined
+              }
+            />
           </div>
 
         </div>
