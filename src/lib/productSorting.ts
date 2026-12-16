@@ -4,7 +4,7 @@ import { Product } from "@/types";
  * Priority for Best Sellers:
  * 1: Spider-Man Long Sleeve
  * 2: Superior Spider Man Long Sleeve
- * 3: Night Wing (Long Sleeve preferred, or Night Wing)
+ * 3: Super-Man Long Sleeve
  */
 export function getProductPriority(title: string): number {
   const norm = (title || "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -22,16 +22,16 @@ export function getProductPriority(title: string): number {
     return 2;
   }
 
-  // 3: Night Wing (Long Sleeve preferred, or Night Wing)
-  if (norm.includes("NIGHT WING") || norm.includes("NIGHTWING")) {
-    return norm.includes("LONG") ? 3 : 3.5;
+  // 3: Super-Man Long Sleeve
+  if ((norm.includes("SUPER-MAN") || norm.includes("SUPERMAN") || norm.includes("SUPER MAN")) && norm.includes("LONG")) {
+    return 3;
   }
 
   return 99;
 }
 
 export function isBestSeller(title: string): boolean {
-  return getProductPriority(title) <= 3.5;
+  return getProductPriority(title) <= 3;
 }
 
 export function sortProductsWithBestSellers(products: Product[]): Product[] {
