@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { fetchAllRows } from "@/lib/supabase-helpers";
 import { Upload, FileSpreadsheet, FileText, Check, X, AlertTriangle, RefreshCw } from "lucide-react";
 
 interface ParsedRow {
@@ -20,10 +21,12 @@ const STATUS_KEYWORDS: Record<string, string[]> = {
   delivered: [
     "delivered", "completed", "received", "done",
     "تم التسليم", "تم الاستلام", "تم التوصيل", "مستلم", "تم تسليم",
+    "تسليم ناجح", "حجان ميلست", "ميلست حجان", "استبدال او استلام طرد",
   ],
   returned: [
     "returned to sender", "rts", "return to shipper",
     "ارتجاع", "مرتجع", "ارتجاع للراسل", "راجع", "مرفوض", "رفض الاستلام", "لم يستلم",
+    "رفض", "ضفر", "مشكلة في التسليم", "ةلكشم يف ميلستلا", "ميلستلا يف ةلكشم",
   ],
   cancelled: [
     "cancelled", "canceled", "failed",
@@ -35,7 +38,7 @@ const STATUS_KEYWORDS: Record<string, string[]> = {
   ],
 };
 
-const STATUS_COLUMN_NAMES = ["حالة الطلب", "حاله الطلب", "الحالة", "الحاله", "status", "حالة"];
+const STATUS_COLUMN_NAMES = ["حالة الطلب", "حاله الطلب", "الحالة", "الحاله", "البيان", "status", "حالة"];
 
 function detectStatus(row: Record<string, string>): string {
   let statusValue = "";
@@ -51,7 +54,11 @@ function detectStatus(row: Record<string, string>): string {
 
   const textToCheck = statusValue || Object.values(row).join(" ");
 
-  const RETURNED_WORDS = ["ارتجاع", "مرتجع", "مرفوض", "رفض", "راجع", "returned", "rts", "return"];
+  const RETURNED_WORDS = [
+    "ارتجاع", "مرتجع", "مرفوض", "رفض", "ضفر", "راجع",
+    "مشكلة في التسليم", "ةلكشم يف ميلستلا", "ميلستلا يف ةلكشم",
+    "returned", "rts", "return",
+  ];
   if (RETURNED_WORDS.some((kw) => textToCheck.includes(kw))) return "returned";
 
   for (const [status, keywords] of Object.entries(STATUS_KEYWORDS)) {
@@ -60,8 +67,8 @@ function detectStatus(row: Record<string, string>): string {
   return "delivered";
 }
 
-const PHONE_COLUMN_NAMES = ["هاتف المستلم", "هاتف", "تليفون", "رقم الهاتف", "الهاتف", "phone", "mobile"];
-const NAME_COLUMN_NAMES = ["المستلم", "اسم المستلم", "الاسم", "اسم العميل", "name", "customer"];
+const PHONE_COLUMN_NAMES = ["موبايل 1", "موبايل", "هاتف المستلم", "هاتف", "تليفون", "رقم الهاتف", "الهاتف", "phone", "mobile"];
+const NAME_COLUMN_NAMES = ["المرسل اليه", "المستلم", "اسم المستلم", "الاسم", "اسم العميل", "name", "customer"];
 
 function detectPhoneFromColumns(row: Record<string, string>): string {
   for (const col of PHONE_COLUMN_NAMES) {
@@ -114,6 +121,7 @@ function detectTracking(row: Record<string, string>): string {
 
 function detectCompany(row: Record<string, string>, fileName: string): string {
   const all = (Object.values(row).join(" ") + " " + fileName).toLowerCase();
+  if (all.includes("arrive") || /\barv\d+/i.test(all) || /\d+arv\b/i.test(all)) return "Arrive";
   if (all.includes("j&t") || all.includes("jnt")) return "J&T Express";
   if (all.includes("aramex")) return "Aramex";
   if (all.includes("bosta")) return "Bosta";
@@ -191,7 +199,9 @@ async function extractPDFText(file: File): Promise<string> {
 }
 
 function normalizePhone(phone: string): string {
-  return phone.replace(/[\s\-\+]/g, "").replace(/^0/, "20").replace(/^20{2,}/, "20");
+  let digits = phone.replace(/[\s\-\+\(\)]/g, "");
+  if (/^1[0125]\d{8}$/.test(digits)) digits = "0" + digits;
+  return digits.replace(/^0/, "20").replace(/^20{2,}/, "20");
 }
 
 function normalizeAddress(addr: string): string {
@@ -201,21 +211,24 @@ function normalizeAddress(addr: string): string {
 async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText: string }> {
   const text = await extractPDFText(file);
 
-  const { data: dbOrders } = await supabase
-    .from("orders")
-    .select("id, order_number, customer_name, customer_phone, customer_address, status")
-    .order("created_at", { ascending: false });
+  const dbOrders = await fetchAllRows<DBOrder>(
+    "orders",
+    "id, order_number, customer_name, customer_phone, customer_address, status",
+    "created_at",
+    false
+  );
 
-  const ordersByPhone = new Map<string, DBOrder>();
+  // Store all orders per normalized phone so we can prefer "shipped" orders
+  const ordersListByPhone = new Map<string, DBOrder[]>();
   const ordersByName = new Map<string, DBOrder>();
   const allOrders: DBOrder[] = dbOrders || [];
 
   allOrders.forEach((o: DBOrder) => {
     if (o.customer_phone) {
       const normalized = normalizePhone(o.customer_phone);
-      if (!ordersByPhone.has(normalized)) {
-        ordersByPhone.set(normalized, o);
-      }
+      const list = ordersListByPhone.get(normalized) || [];
+      list.push(o);
+      ordersListByPhone.set(normalized, list);
     }
     if (o.customer_name) {
       const normName = o.customer_name.trim().toLowerCase();
@@ -225,6 +238,16 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
     }
   });
 
+  const findBestOrderByPhone = (phone: string, seen: Set<number>): DBOrder | undefined => {
+    const normalized = normalizePhone(phone);
+    const candidates = ordersListByPhone.get(normalized);
+    if (!candidates || candidates.length === 0) return undefined;
+    // Prefer an order currently in "shipped" status that hasn't been matched yet
+    const shippedMatch = candidates.find((o) => o.status === "shipped" && !seen.has(o.order_number));
+    if (shippedMatch) return shippedMatch;
+    return candidates.find((o) => !seen.has(o.order_number));
+  };
+
   const fullText = text.replace(/---PAGE_BREAK---/g, "\n");
   const blocks = fullText.split(/\n{2,}/).filter((b) => b.trim());
   const lines = fullText.split(/\n/).filter((l) => l.trim());
@@ -233,7 +256,7 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
   console.log("[PDF Debug] Lines:", lines.length, "Blocks:", blocks.length);
   console.log("[PDF Debug] First 1000 chars:", fullText.substring(0, 1000));
   console.log("[PDF Debug] DB orders loaded:", allOrders.length);
-  console.log("[PDF Debug] Phone map size:", ordersByPhone.size);
+  console.log("[PDF Debug] Phone map size:", ordersListByPhone.size);
   console.log("[PDF Debug] Name map size:", ordersByName.size);
 
   const results: ParsedRow[] = [];
@@ -284,6 +307,74 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
     });
   };
 
+  // --- Arrive Cash Collection PDF Format (تقارير التوريد النقدي) ---
+  // Each row contains an ARV waybill (ARV9997144 or reversed 9997144ARV) and a phone number
+  const isArrivePDF = /ARRIVE|التوريد النقدي|ديروتلا النقدي|ARV\d{5,}|\d{5,}ARV/i.test(fullText);
+  const arriveEntries: { tracking: string; text: string }[] = [];
+
+  if (isArrivePDF) {
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx];
+      const arvMatch = line.match(/\b(ARV\d{5,10})\b/i) || line.match(/\b(\d{5,10}ARV)\b/i);
+      if (!arvMatch) continue;
+      // Skip header/summary lines without shipment data
+      let tracking = arvMatch[1].toUpperCase();
+      if (tracking.endsWith("ARV")) {
+        tracking = "ARV" + tracking.slice(0, -3);
+      }
+      // Include current line (and check adjacent line if wrapped)
+      const context = line;
+      arriveEntries.push({ tracking, text: context });
+    }
+  }
+
+  if (arriveEntries.length > 0) {
+    for (const entry of arriveEntries) {
+      // Match 11-digit 01xxxxxxxxx OR 10-digit 1xxxxxxxxx (like 1501589062 in Arrive PDF)
+      const rawPhones = entry.text.match(/\b(?:0?1[0125]\d{8})\b/g) || [];
+      let matchedOrder: DBOrder | undefined;
+      let matchMethod = "";
+      let matchedPhone = "";
+
+      // 1. Match by phone number (prioritizing orders in "shipped" status)
+      for (const phone of rawPhones) {
+        const found = findBestOrderByPhone(phone, seenOrders);
+        if (found) {
+          matchedOrder = found;
+          matchMethod = "phone";
+          matchedPhone = phone;
+          break;
+        }
+      }
+
+      if (matchedOrder) {
+        seenOrders.add(matchedOrder.order_number);
+
+        // Detect status from Arrive البيان column (normal or RTL-reversed OCR)
+        let status = "delivered";
+        if (/رفض|ضفر|ارتجاع|مرتجع|مرفوض|راجع|مشكلة في التسليم|ةلكشم يف ميلستلا|ميلستلا يف ةلكشم/.test(entry.text)) {
+          status = "returned";
+        } else if (/تسليم ناجح|حجان ميلست|ميلست حجان|تم التسليم|تم الاستلام|استبدال او استلام/.test(entry.text)) {
+          status = "delivered";
+        } else if (/ملغي|إلغاء/.test(entry.text)) {
+          status = "cancelled";
+        }
+
+        const sheetName = extractSheetName(entry.text, matchedPhone);
+        results.push({
+          orderNumber: matchedOrder.order_number,
+          trackingNumber: entry.tracking,
+          shippingCompany: "Arrive",
+          status,
+          currentStatus: matchedOrder.status,
+          rawRow: { raw_line: entry.text.substring(0, 200), matched_by: matchMethod },
+          dbCustomerName: matchedOrder.customer_name,
+          sheetCustomerName: sheetName,
+        });
+      }
+    }
+  }
+
   // --- Structured parsing: split PDF into per-shipment entries ---
   // ALSAFWA format: each entry starts with tracking code like N1017327
   // followed by dates, then a line with: name phone location payment status numbers
@@ -306,8 +397,8 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
 
   console.log("[PDF Debug] Tracking entries found:", entryChunks.length);
 
-  // If structured entries found, parse each one
-  if (entryChunks.length > 0) {
+  // If structured entries found (and Arrive didn't already parse), parse each one
+  if (results.length === 0 && entryChunks.length > 0) {
     for (const entry of entryChunks) {
       const phones = entry.text.match(phonePattern11) || [];
       const entryPhones = phones.filter((p) => p.startsWith("01") && p.length === 11);
@@ -318,9 +409,8 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
 
       // Try phone match first
       for (const phone of entryPhones) {
-        const normalized = normalizePhone(phone);
-        const found = ordersByPhone.get(normalized);
-        if (found && !seenOrders.has(found.order_number)) {
+        const found = findBestOrderByPhone(phone, seenOrders);
+        if (found) {
           matchedOrder = found;
           matchMethod = "phone";
           matchedPhone = phone;
@@ -379,7 +469,7 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
       for (const phone of phones) {
         const normalized = normalizePhone(phone);
         allPhones.push(normalized);
-        const matched = ordersByPhone.get(normalized);
+        const matched = findBestOrderByPhone(phone, seenOrders);
         if (matched) {
           const contextLines = lines.filter((l) => l.includes(phone) || l === line);
           processMatch(matched, contextLines.join(" "), "phone");
@@ -394,8 +484,7 @@ async function smartParsePDF(file: File): Promise<{ rows: ParsedRow[]; debugText
       for (const seq of allDigitSequences) {
         const digits = seq.replace(/[\s\-.]/g, "");
         if (digits.length < 10 || digits.length > 13) continue;
-        const normalized = normalizePhone(digits.startsWith("2") ? digits : "0" + digits);
-        const matched = ordersByPhone.get(normalized);
+        const matched = findBestOrderByPhone(digits.startsWith("2") ? digits : "0" + digits, seenOrders);
         if (matched) {
           const lineIdx = lines.findIndex((l) => l.includes(seq));
           const context = lineIdx >= 0 ? lines.slice(Math.max(0, lineIdx - 2), lineIdx + 3).join(" ") : seq;
@@ -479,15 +568,20 @@ export default function UploadPage() {
         const text = await file.text();
         const rows = parseCSV(text);
 
-        const { data: dbOrders } = await supabase
-          .from("orders")
-          .select("id, order_number, customer_name, customer_phone, customer_address, status");
+        const dbOrders = await fetchAllRows<DBOrder>(
+          "orders",
+          "id, order_number, customer_name, customer_phone, customer_address, status",
+          "created_at",
+          false
+        );
 
-        const phoneToOrder = new Map<string, DBOrder>();
+        const phoneToOrders = new Map<string, DBOrder[]>();
         (dbOrders || []).forEach((o: DBOrder) => {
           if (o.customer_phone) {
             const norm = normalizePhone(o.customer_phone);
-            if (!phoneToOrder.has(norm)) phoneToOrder.set(norm, o);
+            const list = phoneToOrders.get(norm) || [];
+            list.push(o);
+            phoneToOrders.set(norm, list);
           }
         });
 
@@ -498,7 +592,8 @@ export default function UploadPage() {
 
           let dbMatch: DBOrder | undefined;
           if (sheetPhone) {
-            dbMatch = phoneToOrder.get(normalizePhone(sheetPhone));
+            const candidates = phoneToOrders.get(normalizePhone(sheetPhone)) || [];
+            dbMatch = candidates.find((o) => o.status === "shipped") || candidates[0];
           }
 
           return {
@@ -540,7 +635,7 @@ export default function UploadPage() {
         continue;
       }
 
-      const updates: any = { status: row.status };
+      const updates: any = { status: row.status, updated_at: new Date().toISOString() };
       if (row.trackingNumber) updates.tracking_number = row.trackingNumber;
       if (row.shippingCompany !== "Unknown") updates.shipping_company = row.shippingCompany;
 
@@ -572,7 +667,7 @@ export default function UploadPage() {
       <label className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-zinc-800 rounded-2xl bg-zinc-900/30 hover:bg-zinc-900/60 hover:border-zinc-700 transition-all cursor-pointer">
         <Upload size={40} className="text-zinc-700 mb-4" />
         <span className="text-sm font-bold text-zinc-400 mb-1">Drop CSV or PDF file here or click to upload</span>
-        <span className="text-[10px] text-zinc-600">Supports: J&T, Aramex, Bosta, Mylerz, Sprint, iMile, FedEx</span>
+        <span className="text-[10px] text-zinc-600">Supports: Arrive (شيت التوريد النقدي), J&T, Aramex, Bosta, Mylerz, Sprint, iMile, FedEx</span>
         <input type="file" accept=".csv,.txt,.pdf" onChange={handleFile} className="hidden" />
       </label>
 
@@ -653,6 +748,7 @@ export default function UploadPage() {
                         }}
                         className="px-2 py-1.5 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-300 text-xs focus:outline-none focus:border-red-500/50"
                       >
+                        <option value="Arrive">Arrive</option>
                         <option value="J&T Express">J&T Express</option>
                         <option value="Aramex">Aramex</option>
                         <option value="Bosta">Bosta</option>
