@@ -7,6 +7,7 @@ import { useCartStore } from "@/store/cart";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
 import CheckoutForm from "@/components/checkout/CheckoutForm";
+import OrderPolicyCard from "@/components/checkout/OrderPolicyCard";
 import PaymentUpload from "@/components/checkout/PaymentUpload";
 import Image from "next/image";
 import ProductImage from "@/components/products/ProductImage";
@@ -265,6 +266,8 @@ export default function CheckoutPage() {
             <p className="text-2xl font-black text-emerald-900">5 Business Days</p>
             <p className="text-xs text-emerald-700">من تاريخ تأكيد الأوردر</p>
           </div>
+
+          <OrderPolicyCard variant="light" />
 
           <div className="space-y-4">
             {[
